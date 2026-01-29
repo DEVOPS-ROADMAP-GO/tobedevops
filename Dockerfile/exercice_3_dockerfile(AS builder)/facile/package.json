@@ -1,0 +1,16 @@
+{
+    "name": "facile",
+    "version": "1.0.0",
+    "description": "Un simple application node pour comprendre le fonctionnement de 'AS' dans un Dockerfile",
+    "main": "app.js",
+    "scripts": {
+        "start": "node app."
+    },
+    "dependencies": {
+        "lodash": "^4.17.21"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "commonjs"
+}

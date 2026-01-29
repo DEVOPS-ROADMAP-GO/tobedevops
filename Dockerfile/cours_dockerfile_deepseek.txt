@@ -1,0 +1,170 @@
+TOBE DEVOPS 
+
+Qu'est ce qu'un dockerfile ?
+** C'est un script texte contenant toutes les commandes pour construire une image docker :
+
+structure de base d'un dockerfile : 
+#commentaire
+	INSTRUCTION Argument
+
+Les 05 INSTRUCTIONS fondamentaux pour créer un dockerfile :
+** FROM : point de départ
+	FROM image:tag
+	
+ex : FROM ubuntu:22.04
+     FROM node:18-alpine
+
+** WORKDIR : répertoire de travail
+	WORKDIR /chemin/dans/le/container
+
+** COPY : copie des fichiers
+	COPY source destination
+
+** RUN : exécuter des commandes
+	RUN commande
+
+** CMD : commande par défaut
+	CMD ["executable", "param1", "param2"]
+
+-------------- Exercice 1.1 : Premier Dockerfile --------------
+FROM alpine:latest
+WORKDIR /app
+COPY hello.txt .
+RUN echo "Bienvenue!" > welcome.txt
+CMD ["cat", "welcome.txt"]
+
+Crée hello.txt avec "Hello Docker!" et construis :
+
+docker build -t mon-premier-image .   (creer notre premiere image : le -t signifie  tagname pour donner un nom a notre container)
+docker run mon-premier-image (pour mettre en marche notre container)
+
+( Exercice 1 terminé)
+
+2- INSTRUCTION AVANCE ET BONNE PRATIQUE
+
+** 2.1 Instructions additionnelles
+*** ENV - Variable d'environnement
+
+	ENV NODE_ENV=production
+	ENV PORT=8080
+
+Explication :
+	+ Définit des variables d'environnement dans le container
+	+ Accessible pendant l'exécution (docker run)
+	+ Peuvent etre surchargé avec : docker run -e VAR=valeur  (surchargé = remplacé par une autre valeur)
+
+*** EXPOSE - Documentation des ports
+
+	EXPOSE 8080 
+
+Explication :
+	+ Documente les ports que l'application écoute (Cette image est prévue pour écouter sur le port 8080)
+	+ N'ouvre pas réelement le port (c'est fait avec : docker run -p)
+	+ Convension de documentation pour les utilisateurs
+{
+	EXPOSE n’ouvre rien, il explique.
+	-p n’explique rien, il agit.
+}
+
+*** ARG - Arguments de build
+
+	ARG VERSION=latest
+
+Explication :
+	+ Définit les variables disponibles seulement pendant le build
+	+ Peuvent avoir des valeurs par defaut
+	+ Passées avec (docker build --build-arg VERSION=1.0)
+	
+Règle d'or : {
+	ARG = construire l’image
+	ENV = configurer l’application
+	
+	👉 Si la variable sert à construire → ARG
+	👉 Si la variable sert à faire tourner → ENV
+}
+
+*** LABEL - Métadonnées
+
+	LABEL maintener="email@gmail.com"
+	LABEL version="1.0"
+
+Explication : 
+	+ Ajoute une métadonnée a l'image
+	+ Utile pour documenter et Versionner
+	+ Visible avec : docker inspect
+	
+Bon a savoir : {
+	❌ n’affecte PAS l’exécution
+	❌ pas visible dans l’app
+	❌ pas accessible comme ENV
+	✅ sert à documenter, identifier, automatiser
+	👉 LABEL = figé dans l’image
+}
+
+
+** 2.2 Bonnes pratiques
+
+*** Utilisé des images officiel
+
+	# MAUVAIS - Installe Node.js manuellement sur Ubuntu
+	FROM ubuntu:22.04
+	RUN apt-get update && apt-get install -y nodejs
+
+	# BON - Utilise l'image officielle Node.js
+	FROM node:18-alpine  # Déjà optimisée, plus petite, mieux maintenue
+
+*** Combiné les RUN 
+
+	# MAUVAIS - Installe Node.js manuellement sur Ubuntu
+	FROM ubuntu:22.04
+	RUN apt-get update && apt-get install -y nodejs
+
+	# BON - Utilise l'image officielle Node.js
+	FROM node:18-alpine  # Déjà optimisée, plus petite, mieux maintenue
+
+*** Utilisé un .dockerignore
+
+	node_modules/      # Évite de copier les dépendances
+	.git/             # Évite le repo Git
+	*.log            # Évite les logs
+	Dockerfile       # Évite de copier le Dockerfile lui-même
+	.dockerignore    # Évite de copier ce fichier
+
+Explication : 
+	+ Fonctionne comme .gitignore
+	+ Exclut des fichiers du contexte de build
+	+ Réduit la taille du contexte et accélère le build
+	
+
+-------------- Exercice 2.1 : Application Node.js simple --------------
+
+3- MULTI-STAGE BUILDS ET OPTIMISATION
+
+** 3.1 Pourquoi multi-stage ?
+
+Réduction de la taille de l'image : on garde le nécessaire pour l'éxecution de l'image
+Séparation build/production : outils de build seulement dans la première étape 
+Sécurité amélioré : pas de compilateurs/tools sensible en production
+
+** 3.2 Structure multi-stage
+
+	# Étape de build - nommée "builder" avec AS builder
+	FROM node:18 AS builder      # AS builder : donne un nom à cette étape
+	WORKDIR /app
+	COPY . .
+	RUN npm install && npm run build  # Installation complète + build
+
+	# Étape de production - nouvelle image FROM
+	FROM node:18-alpine           # Nouvelle image légère
+	WORKDIR /app
+	COPY --from=builder /app/dist ./dist  # --from=builder : copie depuis l'étape nommée
+	COPY package.json .
+	RUN npm install --production  # Seulement les dépendances de production
+	CMD ["node", "dist/app.js"]
+	
+Explication AS builder : 
+	+ As builder donne un nom (alias comme dans sql) a cette étape de build
+	+ permet de référencer cette étape plus tard avec : --from=builder (builder ici correspond au nom de l'alias)
+	+ Utile pour le build multi-étape
+	
+

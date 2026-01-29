@@ -1,0 +1,13 @@
+{
+  "name": "exercce_2_dockerfile",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "keywords": [],
+  "author": "h-dev",
+  "license": "ISC",
+  "type": "commonjs"
+}
